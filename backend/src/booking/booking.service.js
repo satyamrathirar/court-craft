@@ -126,3 +126,27 @@ export async function createBooking(input) {
     conn.release();
   }
 }
+
+import {
+    GET_ALL_BOOKINGS_SQL,
+    CANCEL_BOOKING_SQL
+  } from "./booking.sql.js";
+  
+  export async function getBookingHistory() {
+    const [rows] = await db.query(GET_ALL_BOOKINGS_SQL);
+    return rows;
+  }
+  
+  export async function cancelBooking(bookingId) {
+    const [result] = await db.query(
+      CANCEL_BOOKING_SQL,
+      [bookingId]
+    );
+  
+    if (result.affectedRows === 0) {
+      throw new Error("Booking not found or already cancelled");
+    }
+  
+    return { success: true };
+  }
+  

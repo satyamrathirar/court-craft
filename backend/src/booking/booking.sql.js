@@ -36,3 +36,27 @@ WHERE be.equipment_id = ?
     OR b.start_hour >= ?
   )
 `;
+
+export const GET_ALL_BOOKINGS_SQL = `
+SELECT
+  b.id,
+  b.date,
+  b.start_hour,
+  b.end_hour,
+  b.total_price,
+  b.status,
+  c.name AS court_name,
+  c.type AS court_type,
+  co.name AS coach_name
+FROM bookings b
+JOIN courts c ON c.id = b.court_id
+LEFT JOIN coaches co ON co.id = b.coach_id
+ORDER BY b.created_at DESC
+`;
+
+export const CANCEL_BOOKING_SQL = `
+UPDATE bookings
+SET status = 'CANCELLED'
+WHERE id = ?
+  AND status = 'CONFIRMED'
+`;
