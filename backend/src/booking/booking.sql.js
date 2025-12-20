@@ -60,3 +60,13 @@ SET status = 'CANCELLED'
 WHERE id = ?
   AND status = 'CONFIRMED'
 `;
+
+export const COACH_SCHEDULE_SQL = `
+SELECT 1
+FROM coach_availability
+WHERE coach_id = ?
+  AND day_of_week = ?
+  AND start_hour <= ?
+  AND end_hour >= ?
+LIMIT 1
+`;

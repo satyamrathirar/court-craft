@@ -1,9 +1,13 @@
-import { db } from "../db.js";
+import db from "../db.js";
+
+
 import {
   COURT_AVAILABILITY_SQL,
   COACH_AVAILABILITY_SQL,
-  EQUIPMENT_USAGE_SQL
+  EQUIPMENT_USAGE_SQL,
+  COACH_SCHEDULE_SQL
 } from "./booking.sql.js";
+
 import { calculatePrice } from "../pricing/pricing.service.js";
 
 
@@ -23,25 +27,55 @@ export async function createBooking(input) {
     }
 
     // 2. Coach availability
-    let coach = null;
-    if (input.coachId) {
-      const [coachConflict] = await conn.query(
-        COACH_AVAILABILITY_SQL,
-        [input.coachId, input.date, input.startHour, input.endHour]
-      );
-      if (coachConflict.length) {
-        throw new Error("Coach not available");
-      }
+let coach = null;
 
-      const [[coachRow]] = await conn.query(
-        `SELECT id, hourly_rate FROM coaches WHERE id = ?`,
-        [input.coachId]
-      );
-      coach = {
-        id: coachRow.id,
-        hourlyRate: coachRow.hourly_rate
-      };
-    }
+if (input.coachId) {
+  const bookingDate = new Date(input.date);
+  let dayOfWeek = bookingDate.getDay(); // 0 = Sunday
+  dayOfWeek = dayOfWeek === 0 ? 7 : dayOfWeek;
+
+  // 2a. Check coach working schedule
+  const [schedule] = await conn.query(
+    COACH_SCHEDULE_SQL,
+    [
+      input.coachId,
+      dayOfWeek,
+      input.startHour,
+      input.endHour
+    ]
+  );
+
+  if (schedule.length === 0) {
+    throw new Error("Coach not available during this time");
+  }
+
+  // 2b. Check overlapping bookings
+  const [coachConflict] = await conn.query(
+    COACH_AVAILABILITY_SQL,
+    [
+      input.coachId,
+      input.date,
+      input.startHour,
+      input.endHour
+    ]
+  );
+
+  if (coachConflict.length) {
+    throw new Error("Coach already booked");
+  }
+
+  // 2c. Fetch coach info
+  const [[coachRow]] = await conn.query(
+    `SELECT id, hourly_rate FROM coaches WHERE id = ? AND is_active = true`,
+    [input.coachId]
+  );
+
+  coach = {
+    id: coachRow.id,
+    hourlyRate: coachRow.hourly_rate
+  };
+}
+
 
     // 3. Equipment availability
     const equipments = [];

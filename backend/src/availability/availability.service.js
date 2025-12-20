@@ -1,4 +1,5 @@
-import { db } from "../db.js";
+import db from "../db.js";
+
 
 /**
  * Returns availability of courts for a given date

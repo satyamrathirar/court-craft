@@ -34,3 +34,9 @@ export async function cancelBooking(id) {
   });
   return res.json();
 }
+
+export async function getCoaches() {
+    const res = await fetch(`${BASE_URL}/coaches`);
+    return res.json();
+  }
+  

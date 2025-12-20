@@ -4,6 +4,8 @@ import {
   previewPrice,
   createBooking
 } from "../api/api";
+import { getCoaches } from "../api/api";
+
 
 export default function BookingPage() {
   const [date, setDate] = useState("");
@@ -12,6 +14,10 @@ export default function BookingPage() {
   const [court, setCourt] = useState(null);
 
   const [addCoach, setAddCoach] = useState(false);
+  const [selectedCoach, setSelectedCoach] = useState(null);
+  const [coaches, setCoaches] = useState([]);
+
+
   const [addEquipment, setAddEquipment] = useState(false);
 
   const [price, setPrice] = useState(null);
@@ -27,6 +33,11 @@ export default function BookingPage() {
       setPrice(null);
     });
   }, [date]);
+
+  useEffect(() => {
+    getCoaches().then(setCoaches);
+  }, []);
+  
 
   /* -------------------- Slot selection logic -------------------- */
   function toggleSlot(slot) {
@@ -70,16 +81,30 @@ export default function BookingPage() {
   /* -------------------- Pricing preview -------------------- */
   useEffect(() => {
     if (!startHour || !endHour || !court) return;
-
+  
     previewPrice({
       date,
       startHour,
       endHour,
       court,
       equipments: addEquipment ? [{ id: 1, qty: 2, price: 100 }] : [],
-      coach: addCoach ? { id: 1, hourlyRate: 700 } : null
+      coach:
+        addCoach && selectedCoach
+          ? { id: selectedCoach.id, hourlyRate: selectedCoach.hourlyRate }
+          : null
     }).then(setPrice);
-  }, [startHour, endHour, court, addCoach, addEquipment]);
+  }, [
+    startHour,
+    endHour,
+    court,
+    addCoach,
+    addEquipment,
+    selectedCoach
+  ]);
+
+  
+  
+  
 
   /* -------------------- Booking -------------------- */
   async function handleBooking() {
@@ -89,7 +114,7 @@ export default function BookingPage() {
       endHour,
       courtId: court.id,
       equipments: addEquipment ? [{ id: 1, qty: 2 }] : [],
-      coachId: addCoach ? 1 : null
+      coachId: addCoach && selectedCoach ? selectedCoach.id : null
     });
   
     alert("Booking confirmed!");
@@ -211,31 +236,76 @@ export default function BookingPage() {
       )}
 
       {/* Options */}
-      {court && (
-        <div style={{ marginTop: 16 }}>
-          <h3>Options</h3>
+{court && (
+  <div style={{ marginTop: 16 }}>
+    <h3>Options</h3>
 
-          <label>
-            <input
-              type="checkbox"
-              checked={addEquipment}
-              onChange={(e) => setAddEquipment(e.target.checked)}
-            />{" "}
-            Add Equipment
-          </label>
+    {/* Equipment */}
+    <label>
+      <input
+        type="checkbox"
+        checked={addEquipment}
+        onChange={(e) => setAddEquipment(e.target.checked)}
+      />{" "}
+      Add Equipment
+    </label>
 
-          <br />
+    <br />
 
-          <label>
-            <input
-              type="checkbox"
-              checked={addCoach}
-              onChange={(e) => setAddCoach(e.target.checked)}
-            />{" "}
-            Add Coach
-          </label>
-        </div>
-      )}
+    {/* Coach checkbox */}
+    <label>
+      <input
+        type="checkbox"
+        checked={addCoach}
+        onChange={(e) => {
+          setAddCoach(e.target.checked);
+          setSelectedCoach(null);
+          if (!e.target.checked) setPrice(null);
+        }}
+      />{" "}
+      Add Coach
+    </label>
+
+    {/* Coach selection (only if checkbox checked) */}
+    {addCoach && (
+  <div style={{ marginTop: 8 }}>
+    <h4>Select Coach</h4>
+
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      {coaches.map((c) => {
+        const isSelected = selectedCoach?.id === c.id;
+
+        return (
+          <button
+            key={c.id}
+            onClick={() =>
+              setSelectedCoach({
+                id: c.id,
+                hourlyRate: c.hourly_rate
+              })
+            }
+            style={{
+              padding: "6px 12px",
+              backgroundColor: isSelected ? "#7c3aed" : "#e5e7eb",
+              color: isSelected ? "white" : "black",
+              border: isSelected
+                ? "2px solid #5b21b6"
+                : "1px solid #9ca3af",
+              borderRadius: 4,
+              cursor: "pointer"
+            }}
+          >
+            {c.name}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+)}
+
+  </div>
+)}
+
 
       {/* Price */}
       {price && (
