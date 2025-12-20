@@ -40,3 +40,14 @@ export async function getCoaches() {
     return res.json();
   }
   
+  export async function getCoachAvailability(date) {
+    const res = await fetch(
+      `${BASE_URL}/coaches/availability?date=${date}`
+    );
+  
+    if (!res.ok) {
+      throw new Error("Failed to fetch coach availability");
+    }
+  
+    return res.json();
+  }

@@ -5,6 +5,7 @@ import {
   createBooking
 } from "../api/api";
 import { getCoaches } from "../api/api";
+import { getCoachAvailability } from "../api/api";
 
 
 export default function BookingPage() {
@@ -16,6 +17,8 @@ export default function BookingPage() {
   const [addCoach, setAddCoach] = useState(false);
   const [selectedCoach, setSelectedCoach] = useState(null);
   const [coaches, setCoaches] = useState([]);
+  const [coachAvailability, setCoachAvailability] = useState([]);
+
 
 
   const [addEquipment, setAddEquipment] = useState(false);
@@ -37,6 +40,11 @@ export default function BookingPage() {
   useEffect(() => {
     getCoaches().then(setCoaches);
   }, []);
+  
+  useEffect(() => {
+    if (!date) return;
+    getCoachAvailability(date).then(setCoachAvailability);
+  }, [date]);
   
 
   /* -------------------- Slot selection logic -------------------- */
@@ -108,27 +116,39 @@ export default function BookingPage() {
 
   /* -------------------- Booking -------------------- */
   async function handleBooking() {
-    const res = await createBooking({
-      date,
-      startHour,
-      endHour,
-      courtId: court.id,
-      equipments: addEquipment ? [{ id: 1, qty: 2 }] : [],
-      coachId: addCoach && selectedCoach ? selectedCoach.id : null
-    });
+    try {
+      const res = await createBooking({
+        date,
+        startHour,
+        endHour,
+        courtId: court.id,
+        equipments: addEquipment ? [{ id: 1, qty: 2 }] : [],
+        coachId: addCoach && selectedCoach ? selectedCoach.id : null
+      });
   
-    alert("Booking confirmed!");
+      alert("Booking confirmed!");
   
-    // Reset page state (soft refresh)
-    setDate("");
-    setAvailability([]);
-    setSelectedSlots([]);
-    setCourt(null);
-    setAddCoach(false);
-    setAddEquipment(false);
-    setPrice(null);
-    setBookingResult(res);
+      // Reset page state (soft refresh)
+      setDate("");
+      setAvailability([]);
+      setSelectedSlots([]);
+      setCourt(null);
+      setAddCoach(false);
+      setAddEquipment(false);
+      setSelectedCoach(null);
+      setPrice(null);
+      setBookingResult(res);
+  
+    } catch (err) {
+      console.error("Booking error:", err);
+  
+      alert(
+        "Selected coach is not available for this time slot.\n" +
+        "Please change the time or select another coach."
+      );
+    }
   }
+  
   
 
   return (
@@ -272,12 +292,17 @@ export default function BookingPage() {
     <h4>Select Coach</h4>
 
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      {coaches.map((c) => {
+      {coachAvailability.map((c) => {
+        const fitsSlot = c.availability.some(
+          (a) => startHour >= a.start && endHour <= a.end
+        );
+
         const isSelected = selectedCoach?.id === c.id;
 
         return (
           <button
             key={c.id}
+            disabled={!fitsSlot}
             onClick={() =>
               setSelectedCoach({
                 id: c.id,
@@ -286,22 +311,34 @@ export default function BookingPage() {
             }
             style={{
               padding: "6px 12px",
-              backgroundColor: isSelected ? "#7c3aed" : "#e5e7eb",
-              color: isSelected ? "white" : "black",
+              backgroundColor: !fitsSlot
+                ? "#9ca3af"
+                : isSelected
+                ? "#7c3aed"
+                : "#e5e7eb",
+              color: !fitsSlot ? "#374151" : isSelected ? "white" : "black",
               border: isSelected
                 ? "2px solid #5b21b6"
                 : "1px solid #9ca3af",
               borderRadius: 4,
-              cursor: "pointer"
+              cursor: fitsSlot ? "pointer" : "not-allowed",
+              opacity: fitsSlot ? 1 : 0.6
             }}
           >
             {c.name}
+            <br />
+            <small>
+              {c.availability.length
+                ? `${c.availability[0].start}:00–${c.availability[0].end}:00`
+                : "Unavailable"}
+            </small>
           </button>
         );
       })}
     </div>
   </div>
 )}
+
 
   </div>
 )}
