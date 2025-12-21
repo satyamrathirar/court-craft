@@ -3,14 +3,15 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const db = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  port: process.env.DB_PORT,
-  waitForConnections: true,
-  connectionLimit: 10
-});
+// Railway provides MYSQL_URL (private) and MYSQL_PUBLIC_URL (public)
+// Prefer private if available
+const connectionUrl =
+  process.env.MYSQL_URL;
+
+if (!connectionUrl) {
+  throw new Error("MYSQL_URL is not defined");
+}
+
+const db = mysql.createPool(connectionUrl);
 
 export default db;
