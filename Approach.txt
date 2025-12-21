@@ -1,0 +1,25 @@
+Database Design and Pricing Engine Approach
+
+The database for CourtCraft was designed to support multi-resource bookings, configurable pricing, and future extensibility while keeping the schema normalized and easy to reason about.
+
+At the core of the design are independent resource tables for courts, equipment, and coaches, each with an is_active flag to allow enabling or disabling resources without deleting historical data. Courts are categorized as INDOOR or OUTDOOR to support court-type–based pricing. Equipment includes inventory quantity to model limited availability, while coaches store hourly rates independent of bookings.
+
+Coach availability is modeled using a separate coach_availability table rather than embedding availability directly in bookings. This table represents recurring weekly availability using (day_of_week, start_hour, end_hour), allowing flexible schedules and reuse across multiple booking dates. This separation avoids duplication and keeps availability logic orthogonal to booking records.
+
+Bookings are stored using a time-range model (start_hour, end_hour) instead of fixed slot identifiers. This enables support for booking consecutive slots (e.g., 8–10) while keeping queries simple. A booking references a single court and an optional coach, while equipment is handled via a join table (booking_equipment) to support multiple equipment types and quantities per booking. This structure ensures atomic multi-resource booking while maintaining normalization.
+
+The pricing engine is fully configuration-driven and backed by the pricing_rules table. Each rule defines:
+
+a rule_type (TIME, DAY, RESOURCE)
+
+a condition_json field describing when the rule applies
+
+a modifier_type (MULTIPLIER or FLAT)
+
+a modifier_value
+
+This design allows pricing behavior to change without code modifications. For example, peak hours and weekend rules are implemented as multipliers, while indoor court premiums are modeled as flat surcharges. The use of JSON-based conditions allows new rule types to be added without schema changes, keeping the system extensible.
+
+At runtime, the pricing engine evaluates all active rules against the booking context (date, time range, court type, selected resources). Applicable rules are applied sequentially, allowing multiple rules to stack and produce a transparent price breakdown. Resource-specific costs such as equipment fees and coach hourly charges are added dynamically based on booking duration.
+
+Overall, the database schema and pricing engine were designed to emphasize separation of concerns, configurability, and real-world extensibility, aligning closely with the assignment’s requirement to avoid hardcoded business logic while supporting complex booking scenarios.
