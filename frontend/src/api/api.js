@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = "https://court-craft-production.up.railway.app";
 
 export async function getAvailability(date) {
   const res = await fetch(`${BASE_URL}/availability?date=${date}`);
